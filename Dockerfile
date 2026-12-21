@@ -67,7 +67,12 @@ FROM $BASE_IMAGE
 
 COPY --from=builder /tmp/packages /tmp/packages
 
+# The base image gets rebuilt only on nginx releases, so it lags behind Alpine
+# security fixes (zlib, openssl, busybox...). Upgrade the Alpine packages, but
+# keep nginx and its modules from nginx.org: Alpine's own nginx package is a
+# different build and the modules below are built against this exact version.
 RUN set -ex \
+    && apk upgrade --no-cache --ignore $(apk info -q | grep '^nginx') \
     && . /tmp/packages/modules.env \
     && for module in $BUILT_MODULES; do \
            apk add --no-cache --allow-untrusted /tmp/packages/nginx-module-${module}-${NGINX_VERSION}*.apk; \
